@@ -1,8 +1,32 @@
-pub mod error;
-use crate::error::ConfigError;
-use serde::de::DeserializeOwned;
+#[macro_export]
+macro_rules! single_match {
+    (($var:expr => $target:pat in [ $( $pat:pat => $val:expr ;)* ]), $body:expr) => {
+        match $var {
+            $(
+                $pat => {
+                    let $target = $val;
+                    $body
+                }
+            ),*
+        }
+    };
+}
 
-pub trait FromConfig: Sized {
-    type Config: DeserializeOwned;
-    fn from_config(config: &Self::Config) -> Result<Self,ConfigError>;
+#[macro_export]
+macro_rules! cartesian_map {
+    // Base case: empty list
+    ([], $body:expr) => {
+        $body
+    };
+
+    // Recursive case: list = head, tail...
+    (
+        [ $head:tt $(, $rest:tt)* $(,)? ],
+        $body:expr
+    ) => {
+        single_match!(
+            $head,
+            cartesian_map!([ $( $rest ),* ], $body)
+        )
+    };
 }
